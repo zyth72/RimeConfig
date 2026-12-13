@@ -1,4 +1,8 @@
 patch:
+  # 修改菜单键
+  switcher:
+    hotkeys:
+      - Control+F1
   # 修改输入法切换键
   ascii_composer:
     good_old_caps_lock: true
