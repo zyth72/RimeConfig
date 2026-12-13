@@ -1,0 +1,25 @@
+# Rime / Weasel 运行时生成
+build/
+sync/
+tmp/
+*.userdb/
+user.yaml
+installation.yaml
+
+# 语法模型（约 366MB，单独下载，不入库）
+*.gram
+
+# 日志与崩溃转储
+*.log
+*.dmp
+
+# 编辑器与系统
+.DS_Store
+Thumbs.db
+**/.idea/
+.vscode/
+
+# 临时与备份
+*.bak
+*.tmp
+*~
