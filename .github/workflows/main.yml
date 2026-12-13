@@ -1,0 +1,61 @@
+name: Update Wanxiang Lite
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 读取上游最新版本
+        id: upstream
+        run: |
+          tag=$(curl -fsSL https://api.github.com/repos/amzxyz/rime-wanxiang/releases/latest | jq -r '.tag_name')
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: 比较版本
+        id: check
+        run: |
+          local_version=$(tr -d '[:space:]' < version.txt)
+          remote_version="${{ steps.upstream.outputs.version }}"
+          echo "local=$local_version remote=$remote_version"
+          if [ "$local_version" = "$remote_version" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 下载并解压 Lite 包
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          curl -fL --retry 5 --retry-all-errors \
+            "https://github.com/amzxyz/rime-wanxiang/releases/download/v${{ steps.upstream.outputs.version }}/rime-wanxiang-lite.zip" \
+            -o /tmp/lite.zip
+          rm -rf /tmp/lite && mkdir -p /tmp/lite
+          unzip -q /tmp/lite.zip -d /tmp/lite
+
+      - name: 覆盖配置
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          cp -rf /tmp/lite/* .
+
+      - name: 提交并推送
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          git config user.name "zyth72"
+          git config user.email "zythpang@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "无变化，跳过"
+            exit 0
+          fi
+          git commit -m "chore: update config to v${{ steps.upstream.outputs.version }}"
+          git push
